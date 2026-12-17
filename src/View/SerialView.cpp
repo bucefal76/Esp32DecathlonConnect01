@@ -4,76 +4,82 @@
 
 namespace {
 
+/** Acquires a FreeRTOS mutex for the lifetime of a serial output operation. */
 class SerialOutputLock {
  public:
-  explicit SerialOutputLock(SemaphoreHandle_t mutex) : mutex_(mutex) {
-    if (mutex_ != nullptr) {
-      xSemaphoreTake(mutex_, portMAX_DELAY);
+  /**
+   * Takes the supplied mutex, if it exists.
+   * @param mutex Mutex protecting serial output.
+   */
+  explicit SerialOutputLock(SemaphoreHandle_t mutex) : m_Mutex(mutex) {
+    if (m_Mutex != nullptr) {
+      xSemaphoreTake(m_Mutex, portMAX_DELAY);
     }
   }
 
+  /** Releases the mutex acquired by the constructor. */
   ~SerialOutputLock() {
-    if (mutex_ != nullptr) {
-      xSemaphoreGive(mutex_);
+    if (m_Mutex != nullptr) {
+      xSemaphoreGive(m_Mutex);
     }
   }
 
  private:
-  SemaphoreHandle_t mutex_;
+  SemaphoreHandle_t m_Mutex;  ///< Mutex held while the lock object exists.
 };
 
 }  // namespace
 
-SerialView::SerialView() : mutex_(nullptr) {}
+SerialView::SerialView() : m_Mutex(nullptr) {}
 
 bool SerialView::begin() {
   Serial.begin(115200);
   delay(1000);
-  mutex_ = xSemaphoreCreateMutex();
-  if (mutex_ == nullptr) {
+  m_Mutex = xSemaphoreCreateMutex();
+  if (m_Mutex == nullptr) {
     Serial.println("Failed to create SerialView mutex");
     return false;
   }
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.println("ESP32 FTMS-to-RSC Treadmill Bridge");
   return true;
 }
 
 void SerialView::printBleInitializationFailed() {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.println("Failed to initialize NimBLE");
 }
 
 void SerialView::printBleDeviceAddress(const std::string& address) {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.printf("BLE device address: %s\n", address.c_str());
 }
 
 void SerialView::printRscServerInitializationFailed() {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.println("BLE RSC server initialization failed");
 }
 
 void SerialView::printRscServerReady() {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.println(
       "RSC GATT ready: Feature 0x2A54 (read), Measurement 0x2A53 (notify)");
 }
 
 void SerialView::printAdvertisingStarted(bool success) {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.println(success
                      ? "Advertising as BLE RSC foot pod (service 0x1814)"
                      : "Failed to start BLE RSC advertising");
 }
 
 void SerialView::printScanStarted() {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.println("Scanning for BLE devices...");
 }
 
 void SerialView::printScanResultCount(int count) {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.printf("Found %d BLE devices\n", count);
 }
 
@@ -81,7 +87,7 @@ void SerialView::printDiscoveredDevice(const std::string& name,
                                        int rssi,
                                        const std::string& address,
                                        bool advertisesFtms) {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.printf("BLE device name: %s | RSSI: %d dBm | Address: %s",
                 name.empty() ? "(name not advertised)" : name.c_str(),
                 rssi,
@@ -91,72 +97,72 @@ void SerialView::printDiscoveredDevice(const std::string& name,
 }
 
 void SerialView::printTreadmillConnectionAttempt(const std::string& name) {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.printf("Connecting to treadmill: %s\n",
                 name.empty() ? "(unnamed)" : name.c_str());
 }
 
 void SerialView::printTreadmillConnectionFailed() {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.println("Treadmill connection failed");
 }
 
 void SerialView::printFtmsServiceMissing() {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.println("FTMS service 0x1826 not found");
 }
 
 void SerialView::printTreadmillDataCharacteristicMissing() {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.println("Treadmill Data characteristic 0x2ACD not found");
 }
 
 void SerialView::printTreadmillDataNotifiableError() {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.println("Treadmill Data characteristic does not support notify");
 }
 
 void SerialView::printTreadmillDataSubscriptionFailed() {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.println("Could not subscribe to Treadmill Data");
 }
 
 void SerialView::printTreadmillDataSubscribed() {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.println("Subscribed to Treadmill Data 0x2ACD");
 }
 
 void SerialView::printTreadmillDisconnected(int reason) {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.printf("Disconnected from treadmill (reason %d)\n", reason);
 }
 
 void SerialView::printNoConnectedTreadmill() {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.println("No connected FTMS treadmill");
 }
 
 void SerialView::printRscClientConnected(const std::string& address) {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.printf(
       "BLE RSC client connected: %s; awaiting feature read/measurement subscription\n",
       address.c_str());
 }
 
 void SerialView::printRscClientDisconnected(int reason) {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.printf("BLE RSC client disconnected (reason %d / 0x%02X)\n",
                 reason, static_cast<unsigned>(reason));
 }
 
 void SerialView::printRscFeatureRead(const std::string& address) {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.printf("RSC Feature 0x2A54 read by %s\n", address.c_str());
 }
 
 void SerialView::printRscSubscription(const std::string& address,
                                       uint16_t value) {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.printf(
       "RSC Measurement CCCD changed by %s: value=0x%04X, notifications=%s, indications=%s\n",
       address.c_str(),
@@ -166,7 +172,7 @@ void SerialView::printRscSubscription(const std::string& address,
 }
 
 void SerialView::printRscNotificationFailed() {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.println("Failed to forward BLE RSC Measurement notification");
 }
 
@@ -177,7 +183,7 @@ void SerialView::printRscStatus(bool advertising,
                                 const RscMeasurement& measurement,
                                 uint32_t notificationsSent,
                                 uint32_t notificationsFailed) {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.printf(
       "RSC status: advertising=%s, address=%s, client=%s, subscribed=%s, treadmill speed=%s",
       advertising ? "yes" : "no",
@@ -200,13 +206,13 @@ void SerialView::printRscStatus(bool advertising,
 }
 
 void SerialView::printInvalidTreadmillPacket(size_t length) {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.printf("Invalid Treadmill Data packet length: %u\n",
                 static_cast<unsigned>(length));
 }
 
 void SerialView::printTreadmillFrame(const TreadmillFrame& frame) {
-  SerialOutputLock lock(mutex_);
+  SerialOutputLock lock(m_Mutex);
   Serial.print("Treadmill flags: 0x");
   Serial.println(frame.flags, HEX);
   Serial.print("Raw: ");

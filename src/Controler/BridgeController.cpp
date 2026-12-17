@@ -5,152 +5,152 @@
 BridgeController::BridgeController(NimbleBluetoothAdapter& bluetooth,
                                    TreadmillModel& model,
                                    SerialView& view)
-    : bluetooth_(bluetooth),
-      model_(model),
-      view_(view),
-      lastReconnectAttempt_(0),
-      lastRscDiagnostic_(0),
-      initialized_(false) {}
+    : m_Bluetooth(bluetooth),
+      m_Model(model),
+      m_View(view),
+      m_LastReconnectAttempt(0),
+      m_LastRscDiagnostic(0),
+      m_Initialized(false) {}
 
 void BridgeController::begin() {
-  if (!view_.begin()) return;
-  if (!bluetooth_.begin(*this)) return;
+  if (!m_View.begin()) return;
+  if (!m_Bluetooth.begin(*this)) return;
 
-  initialized_ = true;
-  bluetooth_.startRscAdvertising();
-  bluetooth_.scanForTreadmill();
+  m_Initialized = true;
+  m_Bluetooth.startRscAdvertising();
+  m_Bluetooth.scanForTreadmill();
 }
 
 void BridgeController::update() {
-  if (!initialized_ || bluetooth_.treadmillConnected()) return;
+  if (!m_Initialized || m_Bluetooth.treadmillConnected()) return;
 
   const unsigned long now = millis();
-  if (now - lastReconnectAttempt_ >= 5000) {
-    lastReconnectAttempt_ = now;
-    bluetooth_.scanForTreadmill();
+  if (now - m_LastReconnectAttempt >= 5000) {
+    m_LastReconnectAttempt = now;
+    m_Bluetooth.scanForTreadmill();
   }
 }
 
 void BridgeController::onBleInitializationFailed() {
-  view_.printBleInitializationFailed();
+  m_View.printBleInitializationFailed();
 }
 
 void BridgeController::onBleInitialized(const std::string& address) {
-  view_.printBleDeviceAddress(address);
+  m_View.printBleDeviceAddress(address);
 }
 
 void BridgeController::onRscServerInitializationFailed() {
-  view_.printRscServerInitializationFailed();
+  m_View.printRscServerInitializationFailed();
 }
 
 void BridgeController::onRscServerReady() {
-  view_.printRscServerReady();
+  m_View.printRscServerReady();
 }
 
 void BridgeController::onAdvertisingStarted(bool success) {
-  view_.printAdvertisingStarted(success);
+  m_View.printAdvertisingStarted(success);
 }
 
 void BridgeController::onScanStarted() {
-  view_.printScanStarted();
+  m_View.printScanStarted();
 }
 
 void BridgeController::onScanResults(int count) {
-  view_.printScanResultCount(count);
+  m_View.printScanResultCount(count);
 }
 
 void BridgeController::onDeviceDiscovered(const std::string& name,
                                           int rssi,
                                           const std::string& address,
                                           bool advertisesFtms) {
-  view_.printDiscoveredDevice(name, rssi, address, advertisesFtms);
+  m_View.printDiscoveredDevice(name, rssi, address, advertisesFtms);
 }
 
 void BridgeController::onTreadmillConnectionAttempt(
     const std::string& name) {
-  view_.printTreadmillConnectionAttempt(name);
+  m_View.printTreadmillConnectionAttempt(name);
 }
 
 void BridgeController::onTreadmillConnectionFailed() {
-  view_.printTreadmillConnectionFailed();
+  m_View.printTreadmillConnectionFailed();
 }
 
 void BridgeController::onFtmsServiceMissing() {
-  view_.printFtmsServiceMissing();
+  m_View.printFtmsServiceMissing();
 }
 
 void BridgeController::onTreadmillDataCharacteristicMissing() {
-  view_.printTreadmillDataCharacteristicMissing();
+  m_View.printTreadmillDataCharacteristicMissing();
 }
 
 void BridgeController::onTreadmillDataNotifiableError() {
-  view_.printTreadmillDataNotifiableError();
+  m_View.printTreadmillDataNotifiableError();
 }
 
 void BridgeController::onTreadmillDataSubscriptionFailed() {
-  view_.printTreadmillDataSubscriptionFailed();
+  m_View.printTreadmillDataSubscriptionFailed();
 }
 
 void BridgeController::onTreadmillDataSubscribed() {
-  view_.printTreadmillDataSubscribed();
-  bluetooth_.startRscAdvertising();
+  m_View.printTreadmillDataSubscribed();
+  m_Bluetooth.startRscAdvertising();
 }
 
 void BridgeController::onTreadmillDisconnected(int reason) {
-  view_.printTreadmillDisconnected(reason);
-  if (!bluetooth_.rscClientConnected()) {
-    bluetooth_.startRscAdvertising();
+  m_View.printTreadmillDisconnected(reason);
+  if (!m_Bluetooth.rscClientConnected()) {
+    m_Bluetooth.startRscAdvertising();
   }
 }
 
 void BridgeController::onNoConnectedTreadmill() {
-  view_.printNoConnectedTreadmill();
+  m_View.printNoConnectedTreadmill();
 }
 
 void BridgeController::onTreadmillData(const uint8_t* data, size_t length) {
-  if (!model_.ingestFtmsPacket(data, length)) {
-    view_.printInvalidTreadmillPacket(length);
+  if (!m_Model.ingestFtmsPacket(data, length)) {
+    m_View.printInvalidTreadmillPacket(length);
     return;
   }
 
-  view_.printTreadmillFrame(model_.latestFrame());
-  if (model_.shouldNotifyRsc()) {
-    const RscMeasurement& measurement = model_.rscMeasurement();
-    bluetooth_.notifyRscMeasurement(measurement.payload, measurement.length);
+  m_View.printTreadmillFrame(m_Model.latestFrame());
+  if (m_Model.shouldNotifyRsc()) {
+    const RscMeasurement& measurement = m_Model.rscMeasurement();
+    m_Bluetooth.notifyRscMeasurement(measurement.payload, measurement.length);
   }
 
   const unsigned long now = millis();
-  if (now - lastRscDiagnostic_ >= 5000) {
-    lastRscDiagnostic_ = now;
-    const RscMeasurement& measurement = model_.rscMeasurement();
-    view_.printRscStatus(bluetooth_.advertising(),
-                         bluetooth_.deviceAddress(),
-                         bluetooth_.rscClientConnected(),
-                         bluetooth_.rscClientSubscribed(),
+  if (now - m_LastRscDiagnostic >= 5000) {
+    m_LastRscDiagnostic = now;
+    const RscMeasurement& measurement = m_Model.rscMeasurement();
+    m_View.printRscStatus(m_Bluetooth.advertising(),
+                         m_Bluetooth.deviceAddress(),
+                         m_Bluetooth.rscClientConnected(),
+                         m_Bluetooth.rscClientSubscribed(),
                          measurement,
-                         bluetooth_.notificationsSent(),
-                         bluetooth_.notificationsFailed());
+                         m_Bluetooth.notificationsSent(),
+                         m_Bluetooth.notificationsFailed());
   }
 }
 
 void BridgeController::onRscClientConnected(const std::string& address) {
-  view_.printRscClientConnected(address);
+  m_View.printRscClientConnected(address);
 }
 
 void BridgeController::onRscClientDisconnected(int reason) {
-  view_.printRscClientDisconnected(reason);
-  bluetooth_.startRscAdvertising();
+  m_View.printRscClientDisconnected(reason);
+  m_Bluetooth.startRscAdvertising();
 }
 
 void BridgeController::onRscFeatureRead(const std::string& address) {
-  view_.printRscFeatureRead(address);
+  m_View.printRscFeatureRead(address);
 }
 
 void BridgeController::onRscSubscription(const std::string& address,
                                          uint16_t value) {
-  view_.printRscSubscription(address, value);
+  m_View.printRscSubscription(address, value);
 }
 
 void BridgeController::onRscNotificationFailed() {
-  view_.printRscNotificationFailed();
+  m_View.printRscNotificationFailed();
 }

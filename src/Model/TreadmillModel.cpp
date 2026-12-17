@@ -23,13 +23,13 @@ bool hasBytes(size_t offset, size_t count, size_t length) {
 
 }  // namespace
 
-TreadmillModel::TreadmillModel() : shouldNotifyRsc_(false) {
-  memset(&frame_, 0, sizeof(frame_));
-  memset(&rscMeasurement_, 0, sizeof(rscMeasurement_));
+TreadmillModel::TreadmillModel() : m_ShouldNotifyRsc(false) {
+  memset(&m_Frame, 0, sizeof(m_Frame));
+  memset(&m_RscMeasurement, 0, sizeof(m_RscMeasurement));
 }
 
 bool TreadmillModel::ingestFtmsPacket(const uint8_t* data, size_t length) {
-  shouldNotifyRsc_ = false;
+  m_ShouldNotifyRsc = false;
   if (data == nullptr || length < 2 || length > MAX_TREADMILL_DATA_LENGTH) {
     return false;
   }
@@ -40,162 +40,162 @@ bool TreadmillModel::ingestFtmsPacket(const uint8_t* data, size_t length) {
 }
 
 const TreadmillFrame& TreadmillModel::latestFrame() const {
-  return frame_;
+  return m_Frame;
 }
 
 const RscMeasurement& TreadmillModel::rscMeasurement() const {
-  return rscMeasurement_;
+  return m_RscMeasurement;
 }
 
 bool TreadmillModel::shouldNotifyRsc() const {
-  return shouldNotifyRsc_;
+  return m_ShouldNotifyRsc;
 }
 
 void TreadmillModel::parseFrame(const uint8_t* data, size_t length) {
-  memset(&frame_, 0, sizeof(frame_));
-  frame_.length = length;
-  memcpy(frame_.raw, data, length);
-  frame_.flags = readUint16(data, 0);
+  memset(&m_Frame, 0, sizeof(m_Frame));
+  m_Frame.length = length;
+  memcpy(m_Frame.raw, data, length);
+  m_Frame.flags = readUint16(data, 0);
 
   size_t offset = 2;
-  if ((frame_.flags & (1u << 0)) == 0 && hasBytes(offset, 2, length)) {
-    frame_.hasInstantaneousSpeed = true;
-    frame_.instantaneousSpeed = readUint16(data, offset);
+  if ((m_Frame.flags & (1u << 0)) == 0 && hasBytes(offset, 2, length)) {
+    m_Frame.hasInstantaneousSpeed = true;
+    m_Frame.instantaneousSpeed = readUint16(data, offset);
     offset += 2;
   }
 
-  if ((frame_.flags & (1u << 1)) != 0 && hasBytes(offset, 2, length)) {
-    frame_.hasAverageSpeed = true;
-    frame_.averageSpeed = readUint16(data, offset);
+  if ((m_Frame.flags & (1u << 1)) != 0 && hasBytes(offset, 2, length)) {
+    m_Frame.hasAverageSpeed = true;
+    m_Frame.averageSpeed = readUint16(data, offset);
     offset += 2;
   }
 
-  if ((frame_.flags & (1u << 2)) != 0 && hasBytes(offset, 3, length)) {
-    frame_.hasTotalDistance = true;
-    frame_.totalDistance = readUint24(data, offset);
+  if ((m_Frame.flags & (1u << 2)) != 0 && hasBytes(offset, 3, length)) {
+    m_Frame.hasTotalDistance = true;
+    m_Frame.totalDistance = readUint24(data, offset);
     offset += 3;
   }
 
-  if ((frame_.flags & (1u << 3)) != 0 && hasBytes(offset, 4, length)) {
-    frame_.hasInclinationAndRamp = true;
-    frame_.inclination = readInt16(data, offset);
+  if ((m_Frame.flags & (1u << 3)) != 0 && hasBytes(offset, 4, length)) {
+    m_Frame.hasInclinationAndRamp = true;
+    m_Frame.inclination = readInt16(data, offset);
     offset += 2;
-    frame_.rampAngle = readInt16(data, offset);
-    offset += 2;
-  }
-
-  if ((frame_.flags & (1u << 4)) != 0 && hasBytes(offset, 4, length)) {
-    frame_.hasElevationGain = true;
-    frame_.positiveElevationGain = readUint16(data, offset);
-    offset += 2;
-    frame_.negativeElevationGain = readUint16(data, offset);
+    m_Frame.rampAngle = readInt16(data, offset);
     offset += 2;
   }
 
-  if ((frame_.flags & (1u << 5)) != 0 && hasBytes(offset, 1, length)) {
-    frame_.hasInstantaneousPace = true;
-    frame_.instantaneousPace = data[offset++];
-  }
-
-  if ((frame_.flags & (1u << 6)) != 0 && hasBytes(offset, 1, length)) {
-    frame_.hasAveragePace = true;
-    frame_.averagePace = data[offset++];
-  }
-
-  if ((frame_.flags & (1u << 7)) != 0 && hasBytes(offset, 5, length)) {
-    frame_.hasEnergy = true;
-    frame_.totalEnergy = readUint16(data, offset);
+  if ((m_Frame.flags & (1u << 4)) != 0 && hasBytes(offset, 4, length)) {
+    m_Frame.hasElevationGain = true;
+    m_Frame.positiveElevationGain = readUint16(data, offset);
     offset += 2;
-    frame_.energyPerHour = readUint16(data, offset);
-    offset += 2;
-    frame_.energyPerMinute = data[offset++];
-  }
-
-  if ((frame_.flags & (1u << 8)) != 0 && hasBytes(offset, 1, length)) {
-    frame_.hasHeartRate = true;
-    frame_.heartRate = data[offset++];
-  }
-
-  if ((frame_.flags & (1u << 9)) != 0 && hasBytes(offset, 1, length)) {
-    frame_.hasMetabolicEquivalent = true;
-    frame_.metabolicEquivalent = data[offset++];
-  }
-
-  if ((frame_.flags & (1u << 10)) != 0 && hasBytes(offset, 2, length)) {
-    frame_.hasElapsedTime = true;
-    frame_.elapsedTime = readUint16(data, offset);
+    m_Frame.negativeElevationGain = readUint16(data, offset);
     offset += 2;
   }
 
-  if ((frame_.flags & (1u << 11)) != 0 && hasBytes(offset, 2, length)) {
-    frame_.hasRemainingTime = true;
-    frame_.remainingTime = readUint16(data, offset);
+  if ((m_Frame.flags & (1u << 5)) != 0 && hasBytes(offset, 1, length)) {
+    m_Frame.hasInstantaneousPace = true;
+    m_Frame.instantaneousPace = data[offset++];
+  }
+
+  if ((m_Frame.flags & (1u << 6)) != 0 && hasBytes(offset, 1, length)) {
+    m_Frame.hasAveragePace = true;
+    m_Frame.averagePace = data[offset++];
+  }
+
+  if ((m_Frame.flags & (1u << 7)) != 0 && hasBytes(offset, 5, length)) {
+    m_Frame.hasEnergy = true;
+    m_Frame.totalEnergy = readUint16(data, offset);
+    offset += 2;
+    m_Frame.energyPerHour = readUint16(data, offset);
+    offset += 2;
+    m_Frame.energyPerMinute = data[offset++];
+  }
+
+  if ((m_Frame.flags & (1u << 8)) != 0 && hasBytes(offset, 1, length)) {
+    m_Frame.hasHeartRate = true;
+    m_Frame.heartRate = data[offset++];
+  }
+
+  if ((m_Frame.flags & (1u << 9)) != 0 && hasBytes(offset, 1, length)) {
+    m_Frame.hasMetabolicEquivalent = true;
+    m_Frame.metabolicEquivalent = data[offset++];
+  }
+
+  if ((m_Frame.flags & (1u << 10)) != 0 && hasBytes(offset, 2, length)) {
+    m_Frame.hasElapsedTime = true;
+    m_Frame.elapsedTime = readUint16(data, offset);
     offset += 2;
   }
 
-  if ((frame_.flags & (1u << 12)) != 0 && hasBytes(offset, 4, length)) {
-    frame_.hasForceAndPower = true;
-    frame_.forceOnBelt = readUint16(data, offset);
-    offset += 2;
-    frame_.powerOutput = readInt16(data, offset);
+  if ((m_Frame.flags & (1u << 11)) != 0 && hasBytes(offset, 2, length)) {
+    m_Frame.hasRemainingTime = true;
+    m_Frame.remainingTime = readUint16(data, offset);
     offset += 2;
   }
 
-  frame_.trailingOffset = offset;
+  if ((m_Frame.flags & (1u << 12)) != 0 && hasBytes(offset, 4, length)) {
+    m_Frame.hasForceAndPower = true;
+    m_Frame.forceOnBelt = readUint16(data, offset);
+    offset += 2;
+    m_Frame.powerOutput = readInt16(data, offset);
+    offset += 2;
+  }
+
+  m_Frame.trailingOffset = offset;
 }
 
 void TreadmillModel::updateRscMeasurement(const uint8_t* data, size_t length) {
   size_t offset = 2;
 
-  if ((frame_.flags & (1u << 0)) == 0) {
+  if ((m_Frame.flags & (1u << 0)) == 0) {
     if (!hasBytes(offset, 2, length)) return;
 
     const uint16_t treadmillSpeed = readUint16(data, offset);
-    rscMeasurement_.speed = static_cast<uint16_t>(
+    m_RscMeasurement.speed = static_cast<uint16_t>(
         (static_cast<uint32_t>(treadmillSpeed) * 256 + 180) / 360);
-    rscMeasurement_.speedAvailable = true;
+    m_RscMeasurement.speedAvailable = true;
     offset += 2;
   }
 
-  if ((frame_.flags & (1u << 1)) != 0) {
+  if ((m_Frame.flags & (1u << 1)) != 0) {
     if (!hasBytes(offset, 2, length)) return;
     offset += 2;
   }
 
-  if ((frame_.flags & (1u << 2)) != 0) {
+  if ((m_Frame.flags & (1u << 2)) != 0) {
     if (!hasBytes(offset, 3, length)) return;
-    rscMeasurement_.distance = readUint24(data, offset);
-    rscMeasurement_.distanceAvailable = true;
+    m_RscMeasurement.distance = readUint24(data, offset);
+    m_RscMeasurement.distanceAvailable = true;
   }
 
-  if (!rscMeasurement_.speedAvailable) return;
+  if (!m_RscMeasurement.speedAvailable) return;
 
-  memset(rscMeasurement_.payload, 0, sizeof(rscMeasurement_.payload));
-  rscMeasurement_.length = 4;
-  if (rscMeasurement_.distanceAvailable) {
-    rscMeasurement_.payload[0] |= 1u << 1;
-    rscMeasurement_.length += 4;
+  memset(m_RscMeasurement.payload, 0, sizeof(m_RscMeasurement.payload));
+  m_RscMeasurement.length = 4;
+  if (m_RscMeasurement.distanceAvailable) {
+    m_RscMeasurement.payload[0] |= 1u << 1;
+    m_RscMeasurement.length += 4;
   }
-  if (rscMeasurement_.speed >= 512) {
-    rscMeasurement_.payload[0] |= 1u << 2;
-  }
-
-  rscMeasurement_.payload[1] =
-      static_cast<uint8_t>(rscMeasurement_.speed & 0xFF);
-  rscMeasurement_.payload[2] =
-      static_cast<uint8_t>(rscMeasurement_.speed >> 8);
-  rscMeasurement_.payload[3] = 0;
-
-  if (rscMeasurement_.distanceAvailable) {
-    rscMeasurement_.payload[4] =
-        static_cast<uint8_t>(rscMeasurement_.distance & 0xFF);
-    rscMeasurement_.payload[5] =
-        static_cast<uint8_t>((rscMeasurement_.distance >> 8) & 0xFF);
-    rscMeasurement_.payload[6] =
-        static_cast<uint8_t>((rscMeasurement_.distance >> 16) & 0xFF);
-    rscMeasurement_.payload[7] =
-        static_cast<uint8_t>((rscMeasurement_.distance >> 24) & 0xFF);
+  if (m_RscMeasurement.speed >= 512) {
+    m_RscMeasurement.payload[0] |= 1u << 2;
   }
 
-  shouldNotifyRsc_ = true;
+  m_RscMeasurement.payload[1] =
+      static_cast<uint8_t>(m_RscMeasurement.speed & 0xFF);
+  m_RscMeasurement.payload[2] =
+      static_cast<uint8_t>(m_RscMeasurement.speed >> 8);
+  m_RscMeasurement.payload[3] = 0;
+
+  if (m_RscMeasurement.distanceAvailable) {
+    m_RscMeasurement.payload[4] =
+        static_cast<uint8_t>(m_RscMeasurement.distance & 0xFF);
+    m_RscMeasurement.payload[5] =
+        static_cast<uint8_t>((m_RscMeasurement.distance >> 8) & 0xFF);
+    m_RscMeasurement.payload[6] =
+        static_cast<uint8_t>((m_RscMeasurement.distance >> 16) & 0xFF);
+    m_RscMeasurement.payload[7] =
+        static_cast<uint8_t>((m_RscMeasurement.distance >> 24) & 0xFF);
+  }
+
+  m_ShouldNotifyRsc = true;
 }

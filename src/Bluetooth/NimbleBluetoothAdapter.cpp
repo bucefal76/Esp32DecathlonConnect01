@@ -1,97 +1,97 @@
 #include "NimbleBluetoothAdapter.h"
 
 RscServerCallbacks::RscServerCallbacks(NimbleBluetoothAdapter& adapter)
-    : adapter_(adapter) {}
+    : m_Adapter(adapter) {}
 
 void RscServerCallbacks::onConnect(NimBLEServer*, NimBLEConnInfo& connInfo) {
-  adapter_.handleRscClientConnected(connInfo);
+  m_Adapter.handleRscClientConnected(connInfo);
 }
 
 void RscServerCallbacks::onDisconnect(NimBLEServer*,
                                       NimBLEConnInfo&,
                                       int reason) {
-  adapter_.handleRscClientDisconnected(reason);
+  m_Adapter.handleRscClientDisconnected(reason);
 }
 
 RscMeasurementCallbacks::RscMeasurementCallbacks(
     NimbleBluetoothAdapter& adapter)
-    : adapter_(adapter) {}
+    : m_Adapter(adapter) {}
 
 void RscMeasurementCallbacks::onSubscribe(NimBLECharacteristic*,
                                          NimBLEConnInfo& connInfo,
                                          uint16_t subValue) {
-  adapter_.handleRscSubscription(connInfo, subValue);
+  m_Adapter.handleRscSubscription(connInfo, subValue);
 }
 
 RscFeatureCallbacks::RscFeatureCallbacks(NimbleBluetoothAdapter& adapter)
-    : adapter_(adapter) {}
+    : m_Adapter(adapter) {}
 
 void RscFeatureCallbacks::onRead(NimBLECharacteristic*,
                                 NimBLEConnInfo& connInfo) {
-  adapter_.handleRscFeatureRead(connInfo);
+  m_Adapter.handleRscFeatureRead(connInfo);
 }
 
 TreadmillClientCallbacks::TreadmillClientCallbacks(
     NimbleBluetoothAdapter& adapter)
-    : adapter_(adapter) {}
+    : m_Adapter(adapter) {}
 
 void TreadmillClientCallbacks::onDisconnect(NimBLEClient*, int reason) {
-  adapter_.handleTreadmillDisconnected(reason);
+  m_Adapter.handleTreadmillDisconnected(reason);
 }
 
 NimbleBluetoothAdapter::NimbleBluetoothAdapter()
-    : events_(nullptr),
-      scan_(nullptr),
-      treadmillClient_(nullptr),
-      rscServer_(nullptr),
-      treadmillDataCharacteristic_(nullptr),
-      rscMeasurementCharacteristic_(nullptr),
-      treadmillConnected_(false),
-      rscClientConnected_(false),
-      rscClientSubscribed_(false),
-      notificationsSent_(0),
-      notificationsFailed_(0),
-      rscServerCallbacks_(*this),
-      rscMeasurementCallbacks_(*this),
-      rscFeatureCallbacks_(*this),
-      treadmillClientCallbacks_(*this) {}
+    : m_Events(nullptr),
+      m_Scan(nullptr),
+      m_TreadmillClient(nullptr),
+      m_RscServer(nullptr),
+      m_TreadmillDataCharacteristic(nullptr),
+      m_RscMeasurementCharacteristic(nullptr),
+      m_TreadmillConnected(false),
+      m_RscClientConnected(false),
+      m_RscClientSubscribed(false),
+      m_NotificationsSent(0),
+      m_NotificationsFailed(0),
+      m_RscServerCallbacks(*this),
+      m_RscMeasurementCallbacks(*this),
+      m_RscFeatureCallbacks(*this),
+      m_TreadmillClientCallbacks(*this) {}
 
 bool NimbleBluetoothAdapter::begin(BluetoothEvents& events) {
-  events_ = &events;
+  m_Events = &events;
   if (!NimBLEDevice::init("ESP32 Treadmill Foot Pod")) {
-    events_->onBleInitializationFailed();
+    m_Events->onBleInitializationFailed();
     return false;
   }
-  events_->onBleInitialized(deviceAddress());
+  m_Events->onBleInitialized(deviceAddress());
 
   if (!setupRscServer()) {
-    events_->onRscServerInitializationFailed();
+    m_Events->onRscServerInitializationFailed();
     return false;
   }
-  events_->onRscServerReady();
+  m_Events->onRscServerReady();
 
-  scan_ = NimBLEDevice::getScan();
-  scan_->setInterval(100);
-  scan_->setWindow(99);
+  m_Scan = NimBLEDevice::getScan();
+  m_Scan->setInterval(100);
+  m_Scan->setWindow(99);
   return true;
 }
 
 bool NimbleBluetoothAdapter::setupRscServer() {
-  rscServer_ = NimBLEDevice::createServer();
-  rscServer_->setCallbacks(&rscServerCallbacks_);
+  m_RscServer = NimBLEDevice::createServer();
+  m_RscServer->setCallbacks(&m_RscServerCallbacks);
 
-  NimBLEService* rscService = rscServer_->createService("1814");
+  NimBLEService* rscService = m_RscServer->createService("1814");
   NimBLECharacteristic* featureCharacteristic =
       rscService->createCharacteristic("2A54", NIMBLE_PROPERTY::READ);
-  featureCharacteristic->setCallbacks(&rscFeatureCallbacks_);
-  rscMeasurementCharacteristic_ =
+  featureCharacteristic->setCallbacks(&m_RscFeatureCallbacks);
+  m_RscMeasurementCharacteristic =
       rscService->createCharacteristic("2A53", NIMBLE_PROPERTY::NOTIFY, 8);
-  rscMeasurementCharacteristic_->setCallbacks(&rscMeasurementCallbacks_);
+  m_RscMeasurementCharacteristic->setCallbacks(&m_RscMeasurementCallbacks);
 
   const uint8_t features[2] = {0x06, 0x00};
   featureCharacteristic->setValue(features, sizeof(features));
 
-  if (!rscServer_->start()) return false;
+  if (!m_RscServer->start()) return false;
 
   NimBLEAdvertising* advertising = NimBLEDevice::getAdvertising();
   advertising->setName("ESP32 Treadmill Foot Pod");
@@ -102,19 +102,19 @@ bool NimbleBluetoothAdapter::setupRscServer() {
 }
 
 void NimbleBluetoothAdapter::startRscAdvertising() {
-  if (rscClientConnected_.load()) return;
+  if (m_RscClientConnected.load()) return;
 
   NimBLEAdvertising* advertising = NimBLEDevice::getAdvertising();
   if (advertising->isAdvertising()) return;
 
-  events_->onAdvertisingStarted(advertising->start());
+  m_Events->onAdvertisingStarted(advertising->start());
 }
 
 void NimbleBluetoothAdapter::scanForTreadmill() {
-  events_->onScanStarted();
-  scan_->setActiveScan(true);
-  NimBLEScanResults results = scan_->getResults(10000, false);
-  events_->onScanResults(results.getCount());
+  m_Events->onScanStarted();
+  m_Scan->setActiveScan(true);
+  NimBLEScanResults results = m_Scan->getResults(10000, false);
+  m_Events->onScanResults(results.getCount());
 
   const NimBLEUUID ftmsUuid("1826");
   for (int i = 0; i < results.getCount(); ++i) {
@@ -124,97 +124,97 @@ void NimbleBluetoothAdapter::scanForTreadmill() {
     const std::string name = device->getName();
     const std::string address = device->getAddress().toString();
     const bool advertisesFtms = device->isAdvertisingService(ftmsUuid);
-    events_->onDeviceDiscovered(name, device->getRSSI(), address,
-                                advertisesFtms);
+    m_Events->onDeviceDiscovered(name, device->getRSSI(), address,
+                                 advertisesFtms);
 
     if (!device->isConnectable()) continue;
-    if (!treadmillConnected_.load() && advertisesFtms) {
+    if (!m_TreadmillConnected.load() && advertisesFtms) {
       connectToFtmsTreadmill(device);
     }
   }
 
-  if (!treadmillConnected_.load()) {
-    events_->onNoConnectedTreadmill();
+  if (!m_TreadmillConnected.load()) {
+    m_Events->onNoConnectedTreadmill();
   }
 }
 
 bool NimbleBluetoothAdapter::connectToFtmsTreadmill(
     const NimBLEAdvertisedDevice* device) {
-  if (treadmillClient_ == nullptr) {
-    treadmillClient_ = NimBLEDevice::createClient();
-    treadmillClient_->setClientCallbacks(&treadmillClientCallbacks_);
+  if (m_TreadmillClient == nullptr) {
+    m_TreadmillClient = NimBLEDevice::createClient();
+    m_TreadmillClient->setClientCallbacks(&m_TreadmillClientCallbacks);
   }
 
-  events_->onTreadmillConnectionAttempt(device->getName());
-  if (!treadmillClient_->connect(device)) {
-    events_->onTreadmillConnectionFailed();
+  m_Events->onTreadmillConnectionAttempt(device->getName());
+  if (!m_TreadmillClient->connect(device)) {
+    m_Events->onTreadmillConnectionFailed();
     return false;
   }
 
-  NimBLERemoteService* ftms = treadmillClient_->getService("1826");
+  NimBLERemoteService* ftms = m_TreadmillClient->getService("1826");
   if (ftms == nullptr) {
-    events_->onFtmsServiceMissing();
-    treadmillClient_->disconnect();
+    m_Events->onFtmsServiceMissing();
+    m_TreadmillClient->disconnect();
     return false;
   }
 
-  treadmillDataCharacteristic_ = ftms->getCharacteristic("2ACD");
-  if (treadmillDataCharacteristic_ == nullptr) {
-    events_->onTreadmillDataCharacteristicMissing();
-    treadmillClient_->disconnect();
+  m_TreadmillDataCharacteristic = ftms->getCharacteristic("2ACD");
+  if (m_TreadmillDataCharacteristic == nullptr) {
+    m_Events->onTreadmillDataCharacteristicMissing();
+    m_TreadmillClient->disconnect();
     return false;
   }
 
-  if (!treadmillDataCharacteristic_->canNotify()) {
-    events_->onTreadmillDataNotifiableError();
-    treadmillClient_->disconnect();
+  if (!m_TreadmillDataCharacteristic->canNotify()) {
+    m_Events->onTreadmillDataNotifiableError();
+    m_TreadmillClient->disconnect();
     return false;
   }
 
-  if (!treadmillDataCharacteristic_->subscribe(
+  if (!m_TreadmillDataCharacteristic->subscribe(
           true,
           [this](NimBLERemoteCharacteristic*, uint8_t* data, size_t length,
                  bool) {
-            if (events_ != nullptr) {
-              events_->onTreadmillData(data, length);
+            if (m_Events != nullptr) {
+              m_Events->onTreadmillData(data, length);
             }
           },
           true)) {
-    events_->onTreadmillDataSubscriptionFailed();
-    treadmillClient_->disconnect();
+    m_Events->onTreadmillDataSubscriptionFailed();
+    m_TreadmillClient->disconnect();
     return false;
   }
 
-  treadmillConnected_.store(true);
-  events_->onTreadmillDataSubscribed();
+  m_TreadmillConnected.store(true);
+  m_Events->onTreadmillDataSubscribed();
   return true;
 }
 
 void NimbleBluetoothAdapter::notifyRscMeasurement(const uint8_t* data,
                                                    size_t length) {
-  if (rscMeasurementCharacteristic_ == nullptr || data == nullptr) return;
+  if (m_RscMeasurementCharacteristic == nullptr || data == nullptr) return;
 
-  rscMeasurementCharacteristic_->setValue(data, length);
-  if (!rscClientSubscribed_.load()) return;
+  m_RscMeasurementCharacteristic->setValue(data, length);
+  if (!m_RscClientSubscribed.load()) return;
 
-  if (rscMeasurementCharacteristic_->notify()) {
-    ++notificationsSent_;
+  if (m_RscMeasurementCharacteristic->notify()) {
+    ++m_NotificationsSent;
   } else {
-    ++notificationsFailed_;
-    events_->onRscNotificationFailed();
+    ++m_NotificationsFailed;
+    m_Events->onRscNotificationFailed();
   }
 }
 
 bool NimbleBluetoothAdapter::treadmillConnected() const {
-  return treadmillConnected_.load();
+  return m_TreadmillConnected.load();
 }
 
 bool NimbleBluetoothAdapter::rscClientConnected() const {
-  return rscClientConnected_.load();
+  return m_RscClientConnected.load();
 }
 
 bool NimbleBluetoothAdapter::rscClientSubscribed() const {
-  return rscClientSubscribed_.load();
+  return m_RscClientSubscribed.load();
 }
 
 bool NimbleBluetoothAdapter::advertising() const {
@@ -226,38 +226,38 @@ std::string NimbleBluetoothAdapter::deviceAddress() const {
 }
 
 uint32_t NimbleBluetoothAdapter::notificationsSent() const {
-  return notificationsSent_;
+  return m_NotificationsSent;
 }
 
 uint32_t NimbleBluetoothAdapter::notificationsFailed() const {
-  return notificationsFailed_;
+  return m_NotificationsFailed;
 }
 
 void NimbleBluetoothAdapter::handleRscClientConnected(
     NimBLEConnInfo& connInfo) {
-  rscClientConnected_.store(true);
-  events_->onRscClientConnected(connInfo.getAddress().toString());
+  m_RscClientConnected.store(true);
+  m_Events->onRscClientConnected(connInfo.getAddress().toString());
 }
 
 void NimbleBluetoothAdapter::handleRscClientDisconnected(int reason) {
-  rscClientConnected_.store(false);
-  rscClientSubscribed_.store(false);
-  events_->onRscClientDisconnected(reason);
+  m_RscClientConnected.store(false);
+  m_RscClientSubscribed.store(false);
+  m_Events->onRscClientDisconnected(reason);
 }
 
 void NimbleBluetoothAdapter::handleRscSubscription(
     NimBLEConnInfo& connInfo, uint16_t value) {
-  rscClientSubscribed_.store((value & 0x01) != 0);
-  events_->onRscSubscription(connInfo.getAddress().toString(), value);
+  m_RscClientSubscribed.store((value & 0x01) != 0);
+  m_Events->onRscSubscription(connInfo.getAddress().toString(), value);
 }
 
 void NimbleBluetoothAdapter::handleRscFeatureRead(
     NimBLEConnInfo& connInfo) {
-  events_->onRscFeatureRead(connInfo.getAddress().toString());
+  m_Events->onRscFeatureRead(connInfo.getAddress().toString());
 }
 
 void NimbleBluetoothAdapter::handleTreadmillDisconnected(int reason) {
-  treadmillConnected_.store(false);
-  treadmillDataCharacteristic_ = nullptr;
-  events_->onTreadmillDisconnected(reason);
+  m_TreadmillConnected.store(false);
+  m_TreadmillDataCharacteristic = nullptr;
+  m_Events->onTreadmillDisconnected(reason);
 }
