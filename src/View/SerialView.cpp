@@ -55,6 +55,13 @@ void SerialView::printBleDeviceAddress(const std::string& address) {
   Serial.printf("BLE device address: %s\n", address.c_str());
 }
 
+void SerialView::printGapAppearanceSetFailed(int errorCode) {
+  SerialOutputLock lock(m_Mutex);
+  Serial.printf(
+      "Failed to set GAP Appearance characteristic (0x2A01), error %d\n",
+      errorCode);
+}
+
 void SerialView::printRscServerInitializationFailed() {
   SerialOutputLock lock(m_Mutex);
   Serial.println("BLE RSC server initialization failed");

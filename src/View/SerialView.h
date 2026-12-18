@@ -31,6 +31,11 @@ class SerialView {
    * @param address BLE address to display.
    */
   void printBleDeviceAddress(const std::string& address);
+  /**
+   * Prints failure to set the readable GAP Appearance characteristic.
+   * @param errorCode NimBLE host error code.
+   */
+  void printGapAppearanceSetFailed(int errorCode);
   /** Prints an RSC GATT server initialization failure. */
   void printRscServerInitializationFailed();
   /** Prints that the RSC GATT service is ready. */

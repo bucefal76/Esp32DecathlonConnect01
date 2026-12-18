@@ -19,6 +19,11 @@ class BluetoothEvents {
   virtual void onBleInitializationFailed() = 0;
   /** Reports successful BLE initialization. @param address This device's BLE address. */
   virtual void onBleInitialized(const std::string& address) = 0;
+  /**
+   * Reports failure to set the GAP Appearance characteristic.
+   * @param errorCode NimBLE host error code.
+   */
+  virtual void onGapAppearanceSetFailed(int errorCode) = 0;
   /** Reports that the RSC GATT server could not be initialized. */
   virtual void onRscServerInitializationFailed() = 0;
   /** Reports that the RSC GATT service and characteristics are ready. */

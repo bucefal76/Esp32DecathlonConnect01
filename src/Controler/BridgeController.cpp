@@ -39,6 +39,10 @@ void BridgeController::onBleInitialized(const std::string& address) {
   m_View.printBleDeviceAddress(address);
 }
 
+void BridgeController::onGapAppearanceSetFailed(int errorCode) {
+  m_View.printGapAppearanceSetFailed(errorCode);
+}
+
 void BridgeController::onRscServerInitializationFailed() {
   m_View.printRscServerInitializationFailed();
 }

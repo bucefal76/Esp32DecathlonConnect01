@@ -31,6 +31,8 @@ class BridgeController : public BluetoothEvents {
   void onBleInitializationFailed() override;
   /** @copydoc BluetoothEvents::onBleInitialized(const std::string&) */
   void onBleInitialized(const std::string& address) override;
+  /** @copydoc BluetoothEvents::onGapAppearanceSetFailed(int) */
+  void onGapAppearanceSetFailed(int errorCode) override;
   /** @copydoc BluetoothEvents::onRscServerInitializationFailed() */
   void onRscServerInitializationFailed() override;
   /** @copydoc BluetoothEvents::onRscServerReady() */
