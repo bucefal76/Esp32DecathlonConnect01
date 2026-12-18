@@ -1,4 +1,5 @@
 #include "SerialView.h"
+#include "../Bluetooth/BluetoothUuids.h"
 
 #include <Arduino.h>
 
@@ -58,7 +59,8 @@ void SerialView::printBleDeviceAddress(const std::string& address) {
 void SerialView::printGapAppearanceSetFailed(int errorCode) {
   SerialOutputLock lock(m_Mutex);
   Serial.printf(
-      "Failed to set GAP Appearance characteristic (0x2A01), error %d\n",
+      "Failed to set GAP Appearance characteristic (0x%s), error %d\n",
+      BluetoothUuids::kGapAppearanceCharacteristicUuid,
       errorCode);
 }
 
@@ -69,15 +71,20 @@ void SerialView::printRscServerInitializationFailed() {
 
 void SerialView::printRscServerReady() {
   SerialOutputLock lock(m_Mutex);
-  Serial.println(
-      "RSC GATT ready: Feature 0x2A54 (read), Measurement 0x2A53 (notify)");
+  Serial.printf(
+      "RSC GATT ready: Feature 0x%s (read), Measurement 0x%s (notify)\n",
+      BluetoothUuids::kRscFeatureCharacteristicUuid,
+      BluetoothUuids::kRscMeasurementCharacteristicUuid);
 }
 
 void SerialView::printAdvertisingStarted(bool success) {
   SerialOutputLock lock(m_Mutex);
-  Serial.println(success
-                     ? "Advertising as BLE RSC foot pod (service 0x1814)"
-                     : "Failed to start BLE RSC advertising");
+  if (success) {
+    Serial.printf("Advertising as BLE RSC foot pod (service 0x%s)\n",
+                  BluetoothUuids::kRunningSpeedAndCadenceServiceUuid);
+  } else {
+    Serial.println("Failed to start BLE RSC advertising");
+  }
 }
 
 void SerialView::printScanStarted() {
@@ -116,12 +123,14 @@ void SerialView::printTreadmillConnectionFailed() {
 
 void SerialView::printFtmsServiceMissing() {
   SerialOutputLock lock(m_Mutex);
-  Serial.println("FTMS service 0x1826 not found");
+  Serial.printf("FTMS service 0x%s not found\n",
+                BluetoothUuids::kFitnessMachineServiceUuid);
 }
 
 void SerialView::printTreadmillDataCharacteristicMissing() {
   SerialOutputLock lock(m_Mutex);
-  Serial.println("Treadmill Data characteristic 0x2ACD not found");
+  Serial.printf("Treadmill Data characteristic 0x%s not found\n",
+                BluetoothUuids::kTreadmillDataCharacteristicUuid);
 }
 
 void SerialView::printTreadmillDataNotifiableError() {
@@ -136,7 +145,8 @@ void SerialView::printTreadmillDataSubscriptionFailed() {
 
 void SerialView::printTreadmillDataSubscribed() {
   SerialOutputLock lock(m_Mutex);
-  Serial.println("Subscribed to Treadmill Data 0x2ACD");
+  Serial.printf("Subscribed to Treadmill Data 0x%s\n",
+                BluetoothUuids::kTreadmillDataCharacteristicUuid);
 }
 
 void SerialView::printTreadmillDisconnected(int reason) {
@@ -164,7 +174,9 @@ void SerialView::printRscClientDisconnected(int reason) {
 
 void SerialView::printRscFeatureRead(const std::string& address) {
   SerialOutputLock lock(m_Mutex);
-  Serial.printf("RSC Feature 0x2A54 read by %s\n", address.c_str());
+  Serial.printf("RSC Feature 0x%s read by %s\n",
+                BluetoothUuids::kRscFeatureCharacteristicUuid,
+                address.c_str());
 }
 
 void SerialView::printRscSubscription(const std::string& address,

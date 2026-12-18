@@ -1,18 +1,10 @@
 #include "NimbleBluetoothAdapter.h"
+#include "BluetoothUuids.h"
 
 #include <nimble/nimble/host/services/gap/include/services/gap/ble_svc_gap.h>
 
 const char DEVICE_NAME[] = "ESP32 Treadmill Foot Pod";
 const char DEVICE_MANUFACTURER[] = "TJ Works";
-
-namespace
-{
-
-  // We will use the Running Speed and Cadence Service (RSC) to provide foot pod data.
-  // In this case we will use In-Shoe. Fenix 7 requires that.
-  constexpr uint16_t kRscAppearance = 0x0441;
-
-} // namespace
 
 RscServerCallbacks::RscServerCallbacks(NimbleBluetoothAdapter &adapter)
     : m_Adapter(adapter) {}
@@ -86,7 +78,7 @@ bool NimbleBluetoothAdapter::begin(BluetoothEvents &events)
   m_Events->onBleInitialized(deviceAddress());
 
   const int appearanceStatus =
-      ble_svc_gap_device_appearance_set(kRscAppearance);
+      ble_svc_gap_device_appearance_set(BluetoothUuids::kRscAppearance);
   if (appearanceStatus != 0)
   {
     m_Events->onGapAppearanceSetFailed(appearanceStatus);
@@ -112,26 +104,41 @@ bool NimbleBluetoothAdapter::setupRscServer()
   m_RscServer->setCallbacks(&m_RscServerCallbacks);
 
   NimBLEService *deviceInformationService =
-      m_RscServer->createService("180A");
+      m_RscServer->createService(
+          BluetoothUuids::kDeviceInformationServiceUuid);
   deviceInformationService
-      ->createCharacteristic("2A29", NIMBLE_PROPERTY::READ)
+      ->createCharacteristic(
+          BluetoothUuids::kManufacturerNameCharacteristicUuid,
+          NIMBLE_PROPERTY::READ)
       ->setValue(DEVICE_MANUFACTURER);
   deviceInformationService
-      ->createCharacteristic("2A24", NIMBLE_PROPERTY::READ)
+      ->createCharacteristic(
+          BluetoothUuids::kModelNumberCharacteristicUuid,
+          NIMBLE_PROPERTY::READ)
       ->setValue(DEVICE_NAME);
 
-  NimBLEService *batteryService = m_RscServer->createService("180F");
+  NimBLEService *batteryService =
+      m_RscServer->createService(BluetoothUuids::kBatteryServiceUuid);
   NimBLECharacteristic *batteryLevelCharacteristic =
-      batteryService->createCharacteristic("2A19", NIMBLE_PROPERTY::READ);
+      batteryService->createCharacteristic(
+          BluetoothUuids::kBatteryLevelCharacteristicUuid,
+          NIMBLE_PROPERTY::READ);
   const uint8_t batteryLevel = 100; // Fixed compatibility-test value, not measured.
   batteryLevelCharacteristic->setValue(batteryLevel);
 
-  NimBLEService *rscService = m_RscServer->createService("1814");
+  NimBLEService *rscService =
+      m_RscServer->createService(
+          BluetoothUuids::kRunningSpeedAndCadenceServiceUuid);
   NimBLECharacteristic *featureCharacteristic =
-      rscService->createCharacteristic("2A54", NIMBLE_PROPERTY::READ);
+      rscService->createCharacteristic(
+          BluetoothUuids::kRscFeatureCharacteristicUuid,
+          NIMBLE_PROPERTY::READ);
   featureCharacteristic->setCallbacks(&m_RscFeatureCallbacks);
   m_RscMeasurementCharacteristic =
-      rscService->createCharacteristic("2A53", NIMBLE_PROPERTY::NOTIFY, 8);
+      rscService->createCharacteristic(
+          BluetoothUuids::kRscMeasurementCharacteristicUuid,
+          NIMBLE_PROPERTY::NOTIFY,
+          8);
   m_RscMeasurementCharacteristic->setCallbacks(&m_RscMeasurementCallbacks);
 
   const uint8_t features[2] = {0x06, 0x00};
@@ -143,10 +150,23 @@ bool NimbleBluetoothAdapter::setupRscServer()
   NimBLEAdvertising *advertising = NimBLEDevice::getAdvertising();
   advertising->enableScanResponse(true);
 
+  /*
+    Primary advertisement payload: Fenix 7 and other Garmin watches
+    expects Flags (0x06), Appearance (0x0441 In-Shoe), and the complete 16-bit UUID 0x1814
+    inside the primary 31-byte advertisement packet.
+    (not pushed into the scan response when the device name overflows 31 bytes).
+    Sending this UUIDS (apperance and service UUID) in the primary advertisement packet is required
+    for Fenix 7 to recognize the device as a foot pod!
+    I have spend lot of time to figure this out!
+    If not done this way, the Fenix 7 will not recognize the device as a foot pod and will not connect to it.
+    To some excent Fenix 8 will connect to the device even if the UUIDS are not in the primary advertisement packet, but it will not work properly.
+    Will connect only once and then will not connect again, until the device is removed and re-added in the Fenix 8.
+  */
   NimBLEAdvertisementData primaryData;
   if (!primaryData.setFlags(0x06) ||
-      !primaryData.setAppearance(kRscAppearance) ||
-      !primaryData.addServiceUUID("1814"))
+      !primaryData.setAppearance(BluetoothUuids::kRscAppearance) ||
+      !primaryData.addServiceUUID(
+          BluetoothUuids::kRunningSpeedAndCadenceServiceUuid))
     return false;
 
   NimBLEAdvertisementData scanResponseData;
@@ -177,7 +197,7 @@ void NimbleBluetoothAdapter::scanForTreadmill()
   NimBLEScanResults results = m_Scan->getResults(10000, false);
   m_Events->onScanResults(results.getCount());
 
-  const NimBLEUUID ftmsUuid("1826");
+  const NimBLEUUID ftmsUuid(BluetoothUuids::kFitnessMachineServiceUuid);
   for (int i = 0; i < results.getCount(); ++i)
   {
     const NimBLEAdvertisedDevice *device = results.getDevice(i);
@@ -220,7 +240,8 @@ bool NimbleBluetoothAdapter::connectToFtmsTreadmill(
     return false;
   }
 
-  NimBLERemoteService *ftms = m_TreadmillClient->getService("1826");
+  NimBLERemoteService *ftms = m_TreadmillClient->getService(
+      BluetoothUuids::kFitnessMachineServiceUuid);
   if (ftms == nullptr)
   {
     m_Events->onFtmsServiceMissing();
@@ -228,7 +249,8 @@ bool NimbleBluetoothAdapter::connectToFtmsTreadmill(
     return false;
   }
 
-  m_TreadmillDataCharacteristic = ftms->getCharacteristic("2ACD");
+  m_TreadmillDataCharacteristic = ftms->getCharacteristic(
+      BluetoothUuids::kTreadmillDataCharacteristicUuid);
   if (m_TreadmillDataCharacteristic == nullptr)
   {
     m_Events->onTreadmillDataCharacteristicMissing();
