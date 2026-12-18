@@ -2,6 +2,9 @@
 
 #include <nimble/nimble/host/services/gap/include/services/gap/ble_svc_gap.h>
 
+const char DEVICE_NAME[] = "ESP32 Treadmill Foot Pod";
+const char DEVICE_MANUFACTURER[] = "TJ Works";
+
 namespace
 {
 
@@ -75,7 +78,7 @@ NimbleBluetoothAdapter::NimbleBluetoothAdapter()
 bool NimbleBluetoothAdapter::begin(BluetoothEvents &events)
 {
   m_Events = &events;
-  if (!NimBLEDevice::init("ESP32 Treadmill Foot Pod"))
+  if (!NimBLEDevice::init(DEVICE_NAME))
   {
     m_Events->onBleInitializationFailed();
     return false;
@@ -108,6 +111,21 @@ bool NimbleBluetoothAdapter::setupRscServer()
   m_RscServer = NimBLEDevice::createServer();
   m_RscServer->setCallbacks(&m_RscServerCallbacks);
 
+  NimBLEService *deviceInformationService =
+      m_RscServer->createService("180A");
+  deviceInformationService
+      ->createCharacteristic("2A29", NIMBLE_PROPERTY::READ)
+      ->setValue(DEVICE_MANUFACTURER);
+  deviceInformationService
+      ->createCharacteristic("2A24", NIMBLE_PROPERTY::READ)
+      ->setValue(DEVICE_NAME);
+
+  NimBLEService *batteryService = m_RscServer->createService("180F");
+  NimBLECharacteristic *batteryLevelCharacteristic =
+      batteryService->createCharacteristic("2A19", NIMBLE_PROPERTY::READ);
+  const uint8_t batteryLevel = 100; // Fixed compatibility-test value, not measured.
+  batteryLevelCharacteristic->setValue(batteryLevel);
+
   NimBLEService *rscService = m_RscServer->createService("1814");
   NimBLECharacteristic *featureCharacteristic =
       rscService->createCharacteristic("2A54", NIMBLE_PROPERTY::READ);
@@ -123,10 +141,20 @@ bool NimbleBluetoothAdapter::setupRscServer()
     return false;
 
   NimBLEAdvertising *advertising = NimBLEDevice::getAdvertising();
-  advertising->setName("ESP32 Treadmill Foot Pod");
-  advertising->setAppearance(kRscAppearance);
-  advertising->addServiceUUID("1814");
   advertising->enableScanResponse(true);
+
+  NimBLEAdvertisementData primaryData;
+  if (!primaryData.setFlags(0x06) ||
+      !primaryData.setAppearance(kRscAppearance) ||
+      !primaryData.addServiceUUID("1814"))
+    return false;
+
+  NimBLEAdvertisementData scanResponseData;
+  if (!scanResponseData.setName(DEVICE_NAME) ||
+      !advertising->setAdvertisementData(primaryData) ||
+      !advertising->setScanResponseData(scanResponseData))
+    return false;
+
   return true;
 }
 
