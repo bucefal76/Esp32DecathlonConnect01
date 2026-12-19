@@ -1,4 +1,4 @@
-#include "NimbleBluetoothAdapter.h"
+#include "Bluetooth/NimbleBluetoothAdapter.h"
 #include "BluetoothUuids.h"
 
 #include <nimble/nimble/host/services/gap/include/services/gap/ble_svc_gap.h>

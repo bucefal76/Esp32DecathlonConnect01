@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../Model/TreadmillModel.h"
-#include "LedIndicator.hpp"
+#include "Model/TreadmillModel.h"
+#include "../../src/View/LedIndicator.hpp"
 
 #include <stdint.h>
 #include <string>

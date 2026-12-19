@@ -1,9 +1,9 @@
 #pragma once
 
-#include "../Bluetooth/BluetoothEvents.h"
-#include "../Bluetooth/NimbleBluetoothAdapter.h"
-#include "../Model/TreadmillModel.h"
-#include "../View/SerialView.h"
+#include "Bluetooth/BluetoothEvents.h"
+#include "Bluetooth/NimbleBluetoothAdapter.h"
+#include "Model/TreadmillModel.h"
+#include "View/SerialView.h"
 
 /**
  * Coordinates BLE events, treadmill decoding, reconnects, and serial output.

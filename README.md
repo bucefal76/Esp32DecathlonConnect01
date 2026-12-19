@@ -66,7 +66,9 @@ pio device monitor -b 115200
 
 ## Architecture
 
-`main.cpp` constructs the model, serial view, BLE adapter, and bridge controller. `BridgeController` receives BLE lifecycle and treadmill-data events, delegates FTMS decoding and RSC payload preparation to `TreadmillModel`, and asks the adapter to notify subscribed RSC clients. `SerialView` formats diagnostics and serializes output with a FreeRTOS mutex.
+`main.cpp` constructs the model, serial view, BLE adapter, and bridge controller. `BridgeController` receives BLE lifecycle and treadmill-data events, 
+delegates FTMS decoding and RSC payload preparation to `TreadmillModel`, and asks the adapter to notify subscribed RSC clients0.
+ `SerialView` formats diagnostics and serializes output with a FreeRTOS mutex.
 
 ```mermaid
 classDiagram
@@ -138,10 +140,12 @@ classDiagram
 ## Source layout
 
 - `src/main.cpp` — creates the application objects and drives the bridge.
-- `src/Bluetooth/` — BLE adapter, UUID definitions, and event interface.
-- `src/Controler/` — application-level BLE event handling and bridge workflow.
-- `src/Model/` — FTMS packet decoding and RSC measurement conversion.
-- `src/View/` — serial diagnostics and LED indicator.
+- `include/Bluetooth/` — BLE adapter and event interface declarations.
+- `src/Bluetooth/` — BLE adapter implementation and internal UUID definitions.
+- `include/Controler/` and `src/Controler/` — application-level BLE event handling and bridge workflow.
+- `include/Model/` and `src/Model/` — FTMS packet decoding and RSC measurement conversion.
+- `include/View/` — serial view declaration.
+- `src/View/` — serial diagnostics and LED indicator implementation and private declaration.
 - `platformio.ini` — ESP32 board, framework, and library configuration.
 
 

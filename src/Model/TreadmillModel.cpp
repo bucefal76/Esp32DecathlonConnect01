@@ -1,4 +1,4 @@
-#include "TreadmillModel.h"
+#include "Model/TreadmillModel.h"
 
 #include <string.h>
 

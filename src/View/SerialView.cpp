@@ -1,4 +1,4 @@
-#include "SerialView.h"
+#include "View/SerialView.h"
 #include "../Bluetooth/BluetoothUuids.h"
 
 #include <Arduino.h>
