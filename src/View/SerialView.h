@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Model/TreadmillModel.h"
+#include "LedIndicator.hpp"
 
 #include <stdint.h>
 #include <string>
@@ -14,8 +15,9 @@
  * A mutex serializes output because BLE callbacks and the main loop may print
  * from different execution contexts.
  */
-class SerialView {
- public:
+class SerialView
+{
+public:
   /** Creates the view without allocating its output mutex. */
   SerialView();
   /**
@@ -30,7 +32,7 @@ class SerialView {
    * Prints this ESP32's BLE address.
    * @param address BLE address to display.
    */
-  void printBleDeviceAddress(const std::string& address);
+  void printBleDeviceAddress(const std::string &address);
   /**
    * Prints failure to set the readable GAP Appearance characteristic.
    * @param errorCode NimBLE host error code.
@@ -59,15 +61,15 @@ class SerialView {
    * @param address Device BLE address.
    * @param advertisesFtms True if the device advertises FTMS.
    */
-  void printDiscoveredDevice(const std::string& name,
+  void printDiscoveredDevice(const std::string &name,
                              int rssi,
-                             const std::string& address,
+                             const std::string &address,
                              bool advertisesFtms);
   /**
    * Prints a treadmill connection attempt.
    * @param name Advertised treadmill name.
    */
-  void printTreadmillConnectionAttempt(const std::string& name);
+  void printTreadmillConnectionAttempt(const std::string &name);
   /** Prints a treadmill connection failure. */
   void printTreadmillConnectionFailed();
   /** Prints that the FTMS service was not found. */
@@ -92,7 +94,7 @@ class SerialView {
    * Prints the BLE address of a newly connected RSC client.
    * @param address Connected client's BLE address.
    */
-  void printRscClientConnected(const std::string& address);
+  void printRscClientConnected(const std::string &address);
   /**
    * Prints RSC client disconnection details.
    * @param reason NimBLE disconnect reason code.
@@ -102,13 +104,13 @@ class SerialView {
    * Prints the address of a client reading the RSC Feature.
    * @param address Reading client's BLE address.
    */
-  void printRscFeatureRead(const std::string& address);
+  void printRscFeatureRead(const std::string &address);
   /**
    * Prints an RSC Measurement subscription change.
    * @param address Client BLE address.
    * @param value Raw CCCD subscription value.
    */
-  void printRscSubscription(const std::string& address, uint16_t value);
+  void printRscSubscription(const std::string &address, uint16_t value);
   /** Prints an RSC Measurement notification failure. */
   void printRscNotificationFailed();
   /**
@@ -122,10 +124,10 @@ class SerialView {
    * @param notificationsFailed Number of failed notifications.
    */
   void printRscStatus(bool advertising,
-                      const std::string& address,
+                      const std::string &address,
                       bool clientConnected,
                       bool subscribed,
-                      const RscMeasurement& measurement,
+                      const RscMeasurement &measurement,
                       uint32_t notificationsSent,
                       uint32_t notificationsFailed);
 
@@ -138,8 +140,11 @@ class SerialView {
    * Prints decoded fields and any unparsed trailing bytes in an FTMS frame.
    * @param frame Decoded frame to display.
    */
-  void printTreadmillFrame(const TreadmillFrame& frame);
+  void printTreadmillFrame(const TreadmillFrame &frame);
 
- private:
-  SemaphoreHandle_t m_Mutex;  ///< Serial output mutex shared by all print methods.
+private:
+  /// Serial output mutex shared by all print methods.
+  SemaphoreHandle_t m_Mutex;
+  /// Class that controls build in ESP-WROOM-32 LED (D2 pin) to indicate connection state.
+  LedIndicator m_connectionLedIndicator;
 };
