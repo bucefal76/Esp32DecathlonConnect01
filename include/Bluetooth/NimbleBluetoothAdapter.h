@@ -5,6 +5,7 @@
 #include <NimBLEDevice.h>
 
 #include <atomic>
+#include <map>
 
 class NimbleBluetoothAdapter;
 
@@ -143,6 +144,8 @@ public:
   uint32_t notificationsFailed() const;
 
 private:
+  typedef std::map<const NimBLEAdvertisedDevice *, int8_t> devicesToPowerMapType;
+
   friend class RscServerCallbacks;
   friend class RscMeasurementCallbacks;
   friend class RscFeatureCallbacks;
@@ -202,4 +205,9 @@ private:
    * @param reason NimBLE disconnect reason code.
    */
   void handleTreadmillDisconnected(int reason);
+
+  /**
+   * Connects to the strongest signal of the FTMS treadmill advertising in the scan results.
+   */
+  void connectToStrongestFoundFtmsTreadmill(const devicesToPowerMapType &devicesToPowerMap);
 };

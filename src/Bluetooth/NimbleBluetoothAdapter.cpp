@@ -155,11 +155,11 @@ bool NimbleBluetoothAdapter::setupRscServer()
     expects Flags (0x06), Appearance (0x0441 In-Shoe), and the complete 16-bit UUID 0x1814
     inside the primary 31-byte advertisement packet.
     (not pushed into the scan response when the device name overflows 31 bytes).
-    Sending this UUIDS (apperance and service UUID) in the primary advertisement packet is required
+    Sending this UUIDS (appearance and service UUID) in the primary advertisement packet is required
     for Fenix 7 to recognize the device as a foot pod!
     I have spend lot of time to figure this out!
     If not done this way, the Fenix 7 will not recognize the device as a foot pod and will not connect to it.
-    To some excent Fenix 8 will connect to the device even if the UUIDS are not in the primary advertisement packet, but it will not work properly.
+    To some extent Fenix 8 will connect to the device even if the UUIDS are not in the primary advertisement packet, but it will not work properly.
     Will connect only once and then will not connect again, until the device is removed and re-added in the Fenix 8.
   */
   NimBLEAdvertisementData primaryData;
@@ -193,11 +193,17 @@ void NimbleBluetoothAdapter::startRscAdvertising()
 void NimbleBluetoothAdapter::scanForTreadmill()
 {
   m_Events->onScanStarted();
+
   m_Scan->setActiveScan(true);
+
   NimBLEScanResults results = m_Scan->getResults(10000, false);
+
   m_Events->onScanResults(results.getCount());
 
   const NimBLEUUID ftmsUuid(BluetoothUuids::kFitnessMachineServiceUuid);
+
+  devicesToPowerMapType devicesToPowerMap;
+
   for (int i = 0; i < results.getCount(); ++i)
   {
     const NimBLEAdvertisedDevice *device = results.getDevice(i);
@@ -206,19 +212,59 @@ void NimbleBluetoothAdapter::scanForTreadmill()
 
     const std::string name = device->getName();
     const std::string address = device->getAddress().toString();
+
     const bool advertisesFtms = device->isAdvertisingService(ftmsUuid);
+
     m_Events->onDeviceDiscovered(name, device->getRSSI(), address,
                                  advertisesFtms);
 
     if (!device->isConnectable())
       continue;
+
     if (!m_TreadmillConnected.load() && advertisesFtms)
     {
-      connectToFtmsTreadmill(device);
+      const int8_t devicePower = device->getTXPower();
+      // Here we will add device to the map with its power
+      devicesToPowerMap.insert(std::make_pair(device, devicePower));
     }
   }
 
-  if (!m_TreadmillConnected.load())
+  // Now we will connect to the device with the highest power
+  if (!m_TreadmillConnected.load() && !devicesToPowerMap.empty())
+  {
+    // List of treadmill devices is read, now we will connect to the strongest one
+    connectToStrongestFoundFtmsTreadmill(devicesToPowerMap);
+  }
+  else
+  {
+    m_Events->onNoConnectedTreadmill();
+  }
+}
+
+void NimbleBluetoothAdapter::connectToStrongestFoundFtmsTreadmill(
+    const devicesToPowerMapType &devicesToPowerMap)
+{
+  const NimBLEAdvertisedDevice *bestDevice = nullptr;
+  int8_t bestPower = INT8_MIN;
+
+  for (const auto &entry : devicesToPowerMap)
+  {
+    const NimBLEAdvertisedDevice *device = entry.first;
+    const int8_t devicePower = entry.second;
+
+    if (devicePower > bestPower)
+    {
+      bestPower = devicePower;
+      bestDevice = device;
+    }
+  }
+
+  if (bestDevice != nullptr)
+  {
+    // Now connect to the loudest device!
+    connectToFtmsTreadmill(bestDevice);
+  }
+  else
   {
     m_Events->onNoConnectedTreadmill();
   }

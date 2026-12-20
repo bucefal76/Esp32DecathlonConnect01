@@ -1,6 +1,8 @@
-# ESP32 Smart Treadmill to Garmin Connect
+# ESP32 Smart Treadmill to Garmin watch BTL bridge
 
-<b>Connect Garmin sports watch with your smart treadmill</b>
+Ver 1.0 2026.12.20
+
+<b>Connect Garmin sport watch with your smart treadmill</b>
 
 ## The problem
 
@@ -14,12 +16,14 @@ However, Garmin watches can accept speed, cadence, and distance data from foot p
 
 ## What the program is
 
-An ESP32 Bluetooth LE bridge that reads treadmill data over the Fitness Machine Service (FTMS) and republishes compatible running speed and distance data through the Running Speed and Cadence (RSC) service. 
+This is a BTL bridge between your treadmill and Garmin watch. 
+An ESP32 Bluetooth LE bridge that reads treadmill data over the Fitness Machine Service (FTMS).
+Then it republishes compatible running speed and distance data through the Running Speed and Cadence (RSC) service. 
 This lets a BLE fitness client, such as a Garmin watch, receive treadmill speed and distance as if they came from a foot pod.
 
 <b>Yes, now your Garmin watch sees real speed and distance from your treadmill during your activity!</b>
 
-The firmware runs on the Wemos D1 R32 (`wemos_d1_uno32`) or ESP-WROOM-32 using the Arduino framework and NimBLE-Arduino.
+The firmware runs on the Wemos D1 R32 or ESP-WROOM-32 using the Arduino framework and NimBLE-Arduino.
 
 ## Compatibility
 
@@ -62,8 +66,11 @@ pio device monitor -b 115200
 ## How to use it
 
 1. Flash the firmware to the Wemos D1 R32 or ESP-WROOM-32 (ESP32 first generation), then move close to the treadmill.
-2. The device should automatically find and connect to an FTMS-compatible treadmill (the LED blinks twice).
-3. On your Garmin watch, press and hold the left-middle button to open the menu, then go to **Watch Settings** -> **Connectivity** -> **Sensors And Accessories** -> **Add New** -> **Scan for Sensors**. Add **ESP32 treadmill** and wait for it to connect (the LED remains on).
+2. The device should automatically find and connect to an FTMS-compatible treadmill (the LED will start to blink).
+    **Note: device will connect with the treadmill that has the strongest BLT signal!**
+3. On your Garmin watch, press and hold the left-middle button to open the menu, then go to:
+     **Watch Settings** -> **Connectivity** -> **Sensors And Accessories** -> **Add New** -> **Scan for Sensors**. 
+     Add **ESP32 Treadmill Foot Pod** and wait for it to connect (the LED remains ON now).
 4. Enjoy your ride!
 
 ## LED indicator
@@ -76,11 +83,14 @@ The LED behavior depends on the treadmill and watch connection states:
     - Watch connected: The LED remains continuously lit.
     - Treadmill connection changes while the watch is connected: The LED blinks five times.
 
-## Architecture
+## Firmware Architecture
 
-`main.cpp` constructs the model, serial view, BLE adapter, and bridge controller. `BridgeController` receives BLE lifecycle and treadmill-data events, 
-delegates FTMS decoding and RSC payload preparation to `TreadmillModel`, and asks the adapter to notify subscribed RSC clients0.
- `SerialView` formats diagnostics and serializes output with a FreeRTOS mutex.
+Yes, this has some architecture; although AI did most of the heavy lifting, I politely asked it to structure this as an MVC app.
+
+The `main.cpp` constructs the model, serial view, BLE adapter, and bridge controller. 
+The `BridgeController` receives BLE lifecycle and treadmill-data events, delegates FTMS decoding and RSC payload preparation to `TreadmillModel`,
+and asks the adapter to notify subscribed RSC clients0. 
+The `SerialView` formats diagnostics and serializes output with a FreeRTOS mutex. Aidiotnally it uses LED controller to do LED blinking patterns.
 
 ```mermaid
 classDiagram
@@ -163,4 +173,4 @@ classDiagram
 
 ## Who created that?
 
-Yes, this is vibe-coded shit, but it is tested and works (and does not look too bad).
+Yes, this is vibe-coded shit, but it is tested and works (and code does not look too bad).
