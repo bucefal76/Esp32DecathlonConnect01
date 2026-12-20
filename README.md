@@ -17,6 +17,8 @@ However, Garmin watches can accept speed, cadence, and distance data from foot p
 An ESP32 Bluetooth LE bridge that reads treadmill data over the Fitness Machine Service (FTMS) and republishes compatible running speed and distance data through the Running Speed and Cadence (RSC) service. 
 This lets a BLE fitness client, such as a Garmin watch, receive treadmill speed and distance as if they came from a foot pod.
 
+<b>Yes, now your Garmin watch sees real speed and distance from your treadmill during your activity!</b>
+
 The firmware runs on the Wemos D1 R32 (`wemos_d1_uno32`) or ESP-WROOM-32 using the Arduino framework and NimBLE-Arduino.
 
 ## Compatibility
@@ -63,6 +65,16 @@ pio device monitor -b 115200
 2. The device should automatically find and connect to an FTMS-compatible treadmill (the LED blinks twice).
 3. On your Garmin watch, press and hold the left-middle button to open the menu, then go to **Watch Settings** -> **Connectivity** -> **Sensors And Accessories** -> **Add New** -> **Scan for Sensors**. Add **ESP32 treadmill** and wait for it to connect (the LED remains on).
 4. Enjoy your ride!
+
+## LED indicator
+
+Application uses an LED connected to the D2 pin to signal machine and watch connectivity.
+
+The LED behavior depends on the treadmill and watch connection states:
+    - Neither connected: The LED is off.
+    - Treadmill connected, watch disconnected: The LED blinks.
+    - Watch connected: The LED remains continuously lit.
+    - Treadmill connection changes while the watch is connected: The LED blinks five times.
 
 ## Architecture
 

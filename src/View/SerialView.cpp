@@ -167,14 +167,16 @@ void SerialView::printTreadmillDataNotifiableError()
 void SerialView::printTreadmillDataSubscriptionFailed()
 {
   SerialOutputLock lock(m_Mutex);
+
   Serial.println("Could not subscribe to Treadmill Data");
 }
 
 void SerialView::printTreadmillDataSubscribed()
 {
+  SerialOutputLock lock(m_Mutex);
+
   m_connectionLedIndicator.signalTreadmillConnected();
 
-  SerialOutputLock lock(m_Mutex);
   Serial.printf("Subscribed to Treadmill Data 0x%s\n",
                 BluetoothUuids::kTreadmillDataCharacteristicUuid);
 }
@@ -182,6 +184,9 @@ void SerialView::printTreadmillDataSubscribed()
 void SerialView::printTreadmillDisconnected(int reason)
 {
   SerialOutputLock lock(m_Mutex);
+
+  m_connectionLedIndicator.signalTreadmillDisconnected();
+
   Serial.printf("Disconnected from treadmill (reason %d)\n", reason);
 }
 
