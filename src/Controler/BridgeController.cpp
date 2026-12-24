@@ -146,16 +146,25 @@ void BridgeController::onTreadmillData(const uint8_t *data, size_t length)
   }
 
   m_View.printTreadmillFrame(m_Model.latestFrame());
+#ifndef AMAZFIT_SUPPORT
   if (m_Model.shouldNotifyRsc())
   {
     const RscMeasurement &measurement = m_Model.rscMeasurement();
     m_Bluetooth.notifyRscMeasurement(measurement.payload, measurement.length);
   }
+#else
+  if (m_Model.shouldNotifyCps())
+  {
+    const CpsMeasurement &measurement = m_Model.cpsMeasurement();
+    m_Bluetooth.notifyCpsMeasurement(measurement.payload, measurement.length);
+  }
+#endif
 
   const unsigned long now = millis();
   if (now - m_LastRscDiagnostic >= 5000)
   {
     m_LastRscDiagnostic = now;
+#ifndef AMAZFIT_SUPPORT
     const RscMeasurement &measurement = m_Model.rscMeasurement();
     m_View.printRscStatus(m_Bluetooth.advertising(),
                           m_Bluetooth.deviceAddress(),
@@ -164,6 +173,7 @@ void BridgeController::onTreadmillData(const uint8_t *data, size_t length)
                           measurement,
                           m_Bluetooth.notificationsSent(),
                           m_Bluetooth.notificationsFailed());
+#endif
   }
 }
 

@@ -23,19 +23,39 @@ bool hasBytes(size_t offset, size_t count, size_t length) {
 
 }  // namespace
 
-TreadmillModel::TreadmillModel() : m_ShouldNotifyRsc(false) {
+TreadmillModel::TreadmillModel() {
+#ifndef AMAZFIT_SUPPORT
+  m_ShouldNotifyRsc = false;
+#endif
+#ifdef AMAZFIT_SUPPORT
+  m_ShouldNotifyCps = false;
+#endif
   memset(&m_Frame, 0, sizeof(m_Frame));
+#ifndef AMAZFIT_SUPPORT
   memset(&m_RscMeasurement, 0, sizeof(m_RscMeasurement));
+#endif
+#ifdef AMAZFIT_SUPPORT
+  memset(&m_CpsMeasurement, 0, sizeof(m_CpsMeasurement));
+#endif
 }
 
 bool TreadmillModel::ingestFtmsPacket(const uint8_t* data, size_t length) {
+#ifndef AMAZFIT_SUPPORT
   m_ShouldNotifyRsc = false;
+#endif
+#ifdef AMAZFIT_SUPPORT
+  m_ShouldNotifyCps = false;
+#endif
   if (data == nullptr || length < 2 || length > MAX_TREADMILL_DATA_LENGTH) {
     return false;
   }
 
   parseFrame(data, length);
+#ifndef AMAZFIT_SUPPORT
   updateRscMeasurement(data, length);
+#else
+  updateCpsMeasurement(data, length);
+#endif
   return true;
 }
 
@@ -43,6 +63,7 @@ const TreadmillFrame& TreadmillModel::latestFrame() const {
   return m_Frame;
 }
 
+#ifndef AMAZFIT_SUPPORT
 const RscMeasurement& TreadmillModel::rscMeasurement() const {
   return m_RscMeasurement;
 }
@@ -50,6 +71,17 @@ const RscMeasurement& TreadmillModel::rscMeasurement() const {
 bool TreadmillModel::shouldNotifyRsc() const {
   return m_ShouldNotifyRsc;
 }
+#endif
+
+#ifdef AMAZFIT_SUPPORT
+const CpsMeasurement& TreadmillModel::cpsMeasurement() const {
+  return m_CpsMeasurement;
+}
+
+bool TreadmillModel::shouldNotifyCps() const {
+  return m_ShouldNotifyCps;
+}
+#endif
 
 void TreadmillModel::parseFrame(const uint8_t* data, size_t length) {
   memset(&m_Frame, 0, sizeof(m_Frame));
@@ -144,6 +176,7 @@ void TreadmillModel::parseFrame(const uint8_t* data, size_t length) {
   m_Frame.trailingOffset = offset;
 }
 
+#ifndef AMAZFIT_SUPPORT
 void TreadmillModel::updateRscMeasurement(const uint8_t* data, size_t length) {
   size_t offset = 2;
 
@@ -199,3 +232,29 @@ void TreadmillModel::updateRscMeasurement(const uint8_t* data, size_t length) {
 
   m_ShouldNotifyRsc = true;
 }
+#endif
+
+#ifdef AMAZFIT_SUPPORT
+void TreadmillModel::updateCpsMeasurement(const uint8_t* data, size_t length) {
+  (void)data;
+  (void)length;
+
+  if (!m_Frame.hasForceAndPower) {
+    return;
+  }
+
+  memset(&m_CpsMeasurement, 0, sizeof(m_CpsMeasurement));
+  m_CpsMeasurement.powerOutput = static_cast<int16_t>(m_Frame.powerOutput);
+  m_CpsMeasurement.length = 4;
+
+  // Cycling Power Measurement flags: 0x0000 (instantaneous power only).
+  m_CpsMeasurement.payload[0] = 0x00;
+  m_CpsMeasurement.payload[1] = 0x00;
+  m_CpsMeasurement.payload[2] =
+      static_cast<uint8_t>(m_CpsMeasurement.powerOutput & 0xFF);
+  m_CpsMeasurement.payload[3] =
+      static_cast<uint8_t>((m_CpsMeasurement.powerOutput >> 8) & 0xFF);
+
+  m_ShouldNotifyCps = true;
+}
+#endif

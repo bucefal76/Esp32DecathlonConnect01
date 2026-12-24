@@ -1,5 +1,8 @@
 #pragma once
 
+#include "Settings.hpp"
+#include "Settings.hpp"
+
 #include "BluetoothEvents.h"
 
 #include <NimBLEDevice.h>
@@ -126,7 +129,17 @@ public:
    * @param data Encoded RSC Measurement payload.
    * @param length Number of bytes in the payload.
    */
+#ifndef AMAZFIT_SUPPORT
   void notifyRscMeasurement(const uint8_t *data, size_t length);
+#endif
+#ifdef AMAZFIT_SUPPORT
+  /**
+   * Sets the current Cycling Power Measurement value and notifies subscribers.
+   * @param data Encoded Cycling Power Measurement payload.
+   * @param length Number of bytes in the payload.
+   */
+  void notifyCpsMeasurement(const uint8_t *data, size_t length);
+#endif
 
   /** @return True if the FTMS treadmill is connected. */
   bool treadmillConnected() const;
@@ -166,13 +179,18 @@ private:
   uint32_t m_NotificationsSent;   ///< Successful RSC notification count.
   uint32_t m_NotificationsFailed; ///< Failed RSC notification count.
 
-  RscServerCallbacks m_RscServerCallbacks;             ///< Handles RSC server connections.
   RscMeasurementCallbacks m_RscMeasurementCallbacks;   ///< Handles Measurement subscriptions.
+  RscServerCallbacks m_RscServerCallbacks;             ///< Handles RSC server connections.
   RscFeatureCallbacks m_RscFeatureCallbacks;           ///< Handles Feature characteristic reads.
   TreadmillClientCallbacks m_TreadmillClientCallbacks; ///< Handles treadmill disconnects.
 
-  /** Creates and configures the RSC GATT service and characteristics. */
+#ifndef AMAZFIT_SUPPORT
+  /** Creates and configures the RSC GATT service and characteristics (for Garmin). */
   bool setupRscServer();
+#else
+  /** Creates and configures the CPS GATT service and characteristics (for Amazfit). */
+  bool setupCpsServer();
+#endif
   /**
    * Connects to an advertised FTMS treadmill and subscribes to its data.
    * @param device Discovered BLE device advertising FTMS.

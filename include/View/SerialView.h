@@ -123,6 +123,7 @@ public:
    * @param notificationsSent Number of successful notifications.
    * @param notificationsFailed Number of failed notifications.
    */
+#ifndef AMAZFIT_SUPPORT
   void printRscStatus(bool advertising,
                       const std::string &address,
                       bool clientConnected,
@@ -130,6 +131,7 @@ public:
                       const RscMeasurement &measurement,
                       uint32_t notificationsSent,
                       uint32_t notificationsFailed);
+#endif
 
   /**
    * Prints the size of an FTMS packet rejected by the model.

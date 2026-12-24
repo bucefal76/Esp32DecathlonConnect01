@@ -3,6 +3,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "Settings.hpp"
+
 /** Largest FTMS Treadmill Data packet the model accepts. */
 static const size_t MAX_TREADMILL_DATA_LENGTH = 64;
 
@@ -46,6 +48,7 @@ struct TreadmillFrame {
   int16_t powerOutput;  ///< Power output in watts.
 };
 
+#ifndef AMAZFIT_SUPPORT
 /** RSC Measurement values and encoded BLE notification payload. */
 struct RscMeasurement {
   uint16_t speed;  ///< Speed in 1/256 metres-per-second units.
@@ -55,6 +58,16 @@ struct RscMeasurement {
   uint8_t payload[8];  ///< Encoded RSC Measurement characteristic value.
   size_t length;  ///< Number of valid bytes in payload.
 };
+#endif
+
+#ifdef AMAZFIT_SUPPORT
+/** Cycling Power Measurement values and encoded BLE notification payload. */
+struct CpsMeasurement {
+  int16_t powerOutput;  ///< Instantaneous power in watts.
+  uint8_t payload[4];   ///< Encoded Cycling Power Measurement characteristic value.
+  size_t length;        ///< Number of valid bytes in payload.
+};
+#endif
 
 /**
  * Decodes FTMS treadmill packets and prepares corresponding RSC measurements.
@@ -76,15 +89,29 @@ class TreadmillModel {
   bool ingestFtmsPacket(const uint8_t* data, size_t length);
   /** Returns the most recently decoded FTMS frame. */
   const TreadmillFrame& latestFrame() const;
+#ifndef AMAZFIT_SUPPORT
   /** Returns the most recently prepared RSC Measurement. */
   const RscMeasurement& rscMeasurement() const;
   /** Indicates whether the latest valid packet produced an RSC notification. */
   bool shouldNotifyRsc() const;
+#endif
+#ifdef AMAZFIT_SUPPORT
+  /** Returns the most recently prepared Cycling Power Measurement. */
+  const CpsMeasurement& cpsMeasurement() const;
+  /** Indicates whether the latest valid packet produced a CPS notification. */
+  bool shouldNotifyCps() const;
+#endif
 
  private:
   TreadmillFrame m_Frame;  ///< Most recently decoded treadmill packet.
+#ifndef AMAZFIT_SUPPORT
   RscMeasurement m_RscMeasurement;  ///< Latest converted RSC measurement.
   bool m_ShouldNotifyRsc;  ///< Whether the current packet produced an RSC value.
+#endif
+#ifdef AMAZFIT_SUPPORT
+  CpsMeasurement m_CpsMeasurement;  ///< Latest converted CPS measurement.
+  bool m_ShouldNotifyCps;           ///< Whether the packet produced a CPS value.
+#endif
 
   /**
    * Decodes supported FTMS fields into m_Frame.
@@ -97,5 +124,15 @@ class TreadmillModel {
    * @param data Pointer to the packet bytes.
    * @param length Number of bytes in the packet.
    */
+#ifndef AMAZFIT_SUPPORT
   void updateRscMeasurement(const uint8_t* data, size_t length);
+#endif
+#ifdef AMAZFIT_SUPPORT
+  /**
+   * Converts FTMS force/power fields into a Cycling Power payload.
+   * @param data Pointer to the packet bytes.
+   * @param length Number of bytes in the packet.
+   */
+  void updateCpsMeasurement(const uint8_t* data, size_t length);
+#endif
 };

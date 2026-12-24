@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Settings.hpp"
+
 namespace BluetoothUuids
 {
     // Here are the UUIDs for the Bluetooth services and characteristics used in this project.
@@ -21,6 +23,12 @@ namespace BluetoothUuids
     static const char kTreadmillDataCharacteristicUuid[] = "2ACD";
     // We will use the Running Speed and Cadence Service (RSC) to provide foot pod data.
     // In this case we will use In-Shoe. Fenix 7 requires that.
+#ifndef AMAZFIT_SUPPORT
+    /// @brief 0x0441: Walking Sensor: In Shoe
     static const uint16_t kRscAppearance = 0x0441;
+#else
+    /// @brief 0x0484: Cycling power sensor
+    static const uint16_t kCpsAppearance = 0x0484;
+#endif
 
 } // namespace BluetoothUuids

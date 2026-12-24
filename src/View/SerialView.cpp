@@ -243,6 +243,7 @@ void SerialView::printRscNotificationFailed()
   Serial.println("Failed to forward BLE RSC Measurement notification");
 }
 
+#ifndef AMAZFIT_SUPPORT
 void SerialView::printRscStatus(bool advertising,
                                 const std::string &address,
                                 bool clientConnected,
@@ -274,6 +275,7 @@ void SerialView::printRscStatus(bool advertising,
                 static_cast<unsigned long>(notificationsSent),
                 static_cast<unsigned long>(notificationsFailed));
 }
+#endif
 
 void SerialView::printInvalidTreadmillPacket(size_t length)
 {
