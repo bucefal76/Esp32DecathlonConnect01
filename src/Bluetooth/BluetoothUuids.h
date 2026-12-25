@@ -9,6 +9,8 @@ namespace BluetoothUuids
     static const char kDeviceInformationServiceUuid[] = "180A";
     static const char kManufacturerNameCharacteristicUuid[] = "2A29";
     static const char kModelNumberCharacteristicUuid[] = "2A24";
+    static const char kFirmwareRevisionStringUuid[] = "2A26";
+    static const char kHardwareRevisionStringUuid[] = "2A27";
     static const char kBatteryServiceUuid[] = "180F";
     static const char kBatteryLevelCharacteristicUuid[] = "2A19";
     static const char kRunningSpeedAndCadenceServiceUuid[] = "1814";

@@ -3,9 +3,6 @@
 
 #include <nimble/nimble/host/services/gap/include/services/gap/ble_svc_gap.h>
 
-const char DEVICE_NAME[] = "ESP32 Treadmill Foot Pod";
-const char DEVICE_MANUFACTURER[] = "TJ Works";
-
 RscServerCallbacks::RscServerCallbacks(NimbleBluetoothAdapter &adapter)
     : m_Adapter(adapter) {}
 
@@ -116,6 +113,16 @@ bool NimbleBluetoothAdapter::setupRscServer()
           BluetoothUuids::kModelNumberCharacteristicUuid,
           NIMBLE_PROPERTY::READ)
       ->setValue(DEVICE_NAME);
+  deviceInformationService
+      ->createCharacteristic(
+          BluetoothUuids::kFirmwareRevisionStringUuid,
+          NIMBLE_PROPERTY::READ)
+      ->setValue(FIRMWARE_REVISION_STRING);
+  deviceInformationService
+      ->createCharacteristic(
+          BluetoothUuids::kHardwareRevisionStringUuid,
+          NIMBLE_PROPERTY::READ)
+      ->setValue(HARDWARE_REVISION_STRING);
 
   NimBLEService *batteryService =
       m_RscServer->createService(BluetoothUuids::kBatteryServiceUuid);

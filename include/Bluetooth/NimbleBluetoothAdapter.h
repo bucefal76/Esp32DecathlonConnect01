@@ -1,5 +1,7 @@
 #pragma once
 
+#include "..\..\Settings.hpp"
+
 #include "BluetoothEvents.h"
 
 #include <NimBLEDevice.h>
